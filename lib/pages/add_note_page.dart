@@ -2,16 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:notes_app/models/note.dart';
 
 class AddNotePage extends StatefulWidget {
-  const AddNotePage({required this.onNewNoteAdded, super.key});
 
-  final Function(Note) onNewNoteAdded;
+  final Note? note;
+  const AddNotePage({super.key, this.note});
+
+  //final Function(Note) onNewNoteAdded;
 
   @override
   State<AddNotePage> createState() => _AddNotePageState();
 }
 
 class _AddNotePageState extends State<AddNotePage> {
-  String selectedCategory = 'Lecture Note';
+
+  final _formKey = GlobalKey<FormState>();
+  String _title = '';
+  String _body = '';
+  String _category = 'Lecture Note';
+  DateTime? _event;
+
   final List<String> categories = [
     'Lecture Note',
     'Important Date',
@@ -19,83 +27,149 @@ class _AddNotePageState extends State<AddNotePage> {
     'Resource',
     'General Note',
   ];
-  final titleContrller = TextEditingController();
-  final bodyController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if(widget.note != null) {
+      _category = widget.note!.category;
+      _event = widget.note!.event;
+    }
+  }
+
+  //final titleContrller = TextEditingController();
+  //final bodyController = TextEditingController();
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _event ?? DateTime.now(),
+      firstDate: DateTime(2023),
+      lastDate: DateTime(2028),
+    );
+
+    if (picked != null) {
+      setState(() {
+        _event = picked;
+      });
+    }
+  }
+
+  void _submit() {
+    final form = _formKey.currentState!;
+    if (!form.validate()) return;
+
+    if (_category == 'Important Date' && _event == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Pick a date')));
+    }
+    form.save();
+    Navigator.pop(
+      context,
+      Note(
+        id : widget.note?.id,
+        title: _title,
+        body: _body,
+        category: _category,
+        event: _category == 'Important Date' ? _event : null,
+        isBookmarked: widget.note?.isBookmarked ?? false,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('New Note')),
+      appBar: AppBar(title: Text(widget.note == null ? 'New Note' : 'Edit Note')),
 
       body: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            TextFormField(
-              controller: titleContrller,
-              style: const TextStyle(fontSize: 26),
-              decoration: const InputDecoration(
-                hintText: 'Title',
-                border: OutlineInputBorder(),
-              ),
-            ),
-
-            SizedBox(height: 20),
-            DropdownButtonFormField<String>(
-              initialValue: selectedCategory,
-              decoration: const InputDecoration(
-                labelText: 'Category',
-                border: OutlineInputBorder(),
-              ),
-              items: categories.map((category) {
-                return DropdownMenuItem(value: category, child: Text(category));
-              }).toList(),
-              onChanged: (value) {
-                setState(() {
-                  selectedCategory = value!;
-                });
-              },
-            ),
-
-            const SizedBox(height: 20),
-
-            Expanded(
-              child: TextFormField(
-                controller: bodyController,
-                textAlignVertical: TextAlignVertical.top,
-                expands: true,
-                maxLines: null,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              TextFormField(
+                initialValue: widget.note?.title,
+                style: const TextStyle(fontSize: 26),
                 decoration: const InputDecoration(
-                  hintText: 'start typing..',
+                  hintText: 'Title',
                   border: OutlineInputBorder(),
                 ),
+                validator: (value) => (value == null || value.trim().isEmpty)
+                    ? 'Enter a title'
+                    : null,
+                onSaved: (value) => _title = value!.trim(),
               ),
-            ),
 
-            const SizedBox(height: 16),
+              SizedBox(height: 20),
+              DropdownButtonFormField<String>(
+                initialValue: _category,
+                decoration: const InputDecoration(
+                  labelText: 'Category',
+                  border: OutlineInputBorder(),
+                ),
+                items: categories.map((category) {
+                  return DropdownMenuItem(
+                    value: category,
+                    child: Text(category),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _category = value!;
+                  });
+                },
+                validator: (value) =>
+                    value == null ? 'Select a category' : null,
+                onSaved: (value) => _category = value!,
+              ),
 
-            TextButton.icon(
-              onPressed: () {},
-              icon: Icon(Icons.image),
-              label: const Text('Add Image'),
-            ),
+              const SizedBox(height: 20),
+              if (_category == 'Important Date')
+                TextButton.icon(
+                  onPressed: _pickDate,
+                  icon: const Icon(Icons.calendar_month),
+                  label: Text(
+                    _event == null
+                        ? 'Pick date'
+                        : '${_event!.day}/${_event!.month}/${_event!.year}',
+                  ),
+                ),
 
-            const SizedBox(height: 16),
+              //SizedBox(height: 12),
 
-            TextButton(
-              onPressed: () {
-                final newNote = Note(
-                  title: titleContrller.text,
-                  body: bodyController.text,
-                  category: selectedCategory,
-                );
+              Expanded(
+                child: TextFormField(
+                  initialValue: widget.note?.body,
+                  textAlignVertical: TextAlignVertical.top,
+                  expands: true,
+                  maxLines: null,
+                  decoration: const InputDecoration(
+                    hintText: 'start typing..',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) => (value == null || value.trim().isEmpty)
+                      ? 'Enter note content'
+                      : null,
+                  onSaved: (value) => _body = value!.trim(),
+                ),
+              ),
 
-                widget.onNewNoteAdded(newNote);
-                Navigator.pop(context);
-              },
-              child: const Text('Save'),
-            ),
-          ],
+
+
+              const SizedBox(height: 16),
+
+              TextButton.icon(
+                onPressed: () {},
+                icon: Icon(Icons.image),
+                label: const Text('Add Image'),
+              ),
+
+              const SizedBox(height: 16),
+
+              TextButton(onPressed: _submit, child: const Text('Save')),
+            ],
+          ),
         ),
       ),
     );

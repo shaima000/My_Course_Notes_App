@@ -1,54 +1,75 @@
 import 'package:flutter/material.dart';
 import 'package:notes_app/models/course.dart';
-import 'package:notes_app/pages/course_details.dart';
 
 class CourseItem extends StatelessWidget {
   final VoidCallback onDelete;
+  final VoidCallback onOpen;
   final Course course;
-  const CourseItem({super.key, required this.course, required this.onDelete});
+  const CourseItem({
+    super.key,
+    required this.course,
+    required this.onDelete,
+    required this.onOpen,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.only(left: 24, top: 24, bottom: 24),
-      decoration: BoxDecoration(color: const Color.fromARGB(255, 57, 75, 135)),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color.fromARGB(255, 158, 97, 152),
+        borderRadius: BorderRadius.circular(16),
+      ),
 
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ListTile(
-            title: Text(
-              course.title,
-              style: TextStyle(color: Colors.white, fontSize: 24),
+          Text(
+            course.title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
             ),
+          ),
 
-            subtitle: Text(
-              course.description,
-              style: TextStyle(color: Color.fromARGB(255, 218, 212, 212)),
+          const SizedBox(height: 4),
+
+          Text(
+            course.code,
+            style: const TextStyle(
+              color: Color.fromARGB(255, 234, 230, 230),
+              fontSize: 16,
             ),
+          ),
 
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => CourseDetailsPage(course: course),
-                      ),
-                    );
-                  },
+          const SizedBox(height: 12),
 
-                  icon: const Icon(Icons.edit_outlined, color: Colors.white),
-                ),
+          Row(
+            children: [
+              const Icon(Icons.notes_outlined, color: Colors.white, size: 18),
+              const SizedBox(width: 6),
+              Text(
+                '${course.notes.length} notes',
+                style: TextStyle(color: Colors.white),
+              ),
 
-                IconButton(
-                  onPressed: () {
-                    onDelete();
-                  },
-                  icon: const Icon(Icons.delete_outline, color: Colors.white),
-                ),
-              ],
-            ),
+              const Spacer(),
+
+              IconButton(
+                onPressed: () {
+                  onOpen();
+                },
+                icon: const Icon(Icons.edit_note_outlined, color: Colors.white),
+              ),
+
+              IconButton(
+                onPressed: () {
+                  onDelete();
+                },
+                icon: const Icon(Icons.delete_outline, color: Colors.white),
+              ),
+            ],
           ),
         ],
       ),

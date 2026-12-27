@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:notes_app/models/course.dart';
 import 'package:notes_app/my%20widgets/course_item.dart';
 import 'package:notes_app/pages/add_course_page.dart';
+import 'package:notes_app/pages/course_details.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CoursesPage extends StatefulWidget {
   const CoursesPage({super.key});
@@ -11,33 +13,127 @@ class CoursesPage extends StatefulWidget {
 }
 
 class _CoursesPageState extends State<CoursesPage> {
+  List<Course> _courses = [];
+  final _supabase = Supabase.instance.client;
+
+  bool _isLoading = true;
+  String? _error;
+
+  Future<void> _loadCourses() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final response = await _supabase
+          .from('courses')
+          .select()
+          .order('created_at');
+      if (!mounted) return;
+      setState(() {
+        _courses = response.map((json) => Course.fromJson(json)).toList();
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _error = e.toString();
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _openCourse(Course course) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => CourseDetailsPage(course: course)),
+    );
+
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  Future<void> _addCourse() async {
+    final course = await Navigator.push<Course>(
+      context,
+      MaterialPageRoute(builder: (_) => const AddCoursePage()),
+    );
+    if (!mounted || course == null) return;
+
+    try {
+      await _supabase.from('courses').insert({
+        'title': course.title,
+        'code': course.code,
+      });
+
+      if (!mounted) return;
+
+      await _loadCourses();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not add course: $e')));
+    }
+  }
+
+  Future<void> _deleteCourse(Course course) async {
+    try {
+      await _supabase.from('courses').delete().eq('id', course.id!);
+
+      if (!mounted) return;
+      await _loadCourses();
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Could not delete course: $e')));
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCourses();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: FloatingActionButton(
         backgroundColor: const Color.fromARGB(255, 93, 140, 104),
-        onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) => AddCoursePage(
-                onNewCourseAdded: (newCourse) {
-                  setState(() {
-                    courses.add(newCourse);
-                  });
-                },
-              ),
-            ),
-          );
-        },
+        onPressed: _addCourse,
         child: Icon(Icons.add, color: Colors.white, size: 30),
       ),
-      body: CoursesPageBody(),
+      body: _error != null
+          ? Center(child: Text(_error!))
+          : _isLoading && _courses.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : CoursesPageBody(
+              courses: _courses,
+              onOpen: _openCourse,
+              onDelete: _deleteCourse,
+            ),
     );
   }
 }
 
 class CoursesPageBody extends StatefulWidget {
-  const CoursesPageBody({super.key});
+  final List<Course> courses;
+  final Function(Course) onOpen;
+  final Function(Course) onDelete;
+
+  const CoursesPageBody({
+    super.key,
+    required this.courses,
+    required this.onDelete,
+    required this.onOpen,
+  });
 
   @override
   State<CoursesPageBody> createState() => _CoursesPageBodyState();
@@ -51,11 +147,11 @@ class _CoursesPageBodyState extends State<CoursesPageBody> {
 
   @override
   Widget build(BuildContext context) {
-    final filterCourses = courses.where((course) {
+    final filterCourses = widget.courses.where((course) {
       final search = searchCourse.toLowerCase();
 
       return course.title.toLowerCase().contains(search) ||
-          course.description.toLowerCase().contains(search) ||
+          course.code.toLowerCase().contains(search) ||
           course.notes.any(
             (note) =>
                 note.title.toLowerCase().contains(search) ||
@@ -63,8 +159,10 @@ class _CoursesPageBodyState extends State<CoursesPageBody> {
           );
     }).toList();
 
-    final filterNotes = courses.expand((course) => course.notes).where((note) {
-      final course = courses.firstWhere(
+    final filterNotes = widget.courses.expand((course) => course.notes).where((
+      note,
+    ) {
+      final course = widget.courses.firstWhere(
         (course) => course.notes.contains(note),
       );
       final search = searchCourse.toLowerCase();
@@ -81,7 +179,7 @@ class _CoursesPageBodyState extends State<CoursesPageBody> {
 
       final matchImportantDate =
           !importantDates ||
-          (note.category == 'Important date' && note.event != null);
+          (note.category == 'Important Date' && note.event != null);
 
       return matchSearch &&
           matchImportantDate &&
@@ -144,10 +242,10 @@ class _CoursesPageBodyState extends State<CoursesPageBody> {
                   ),
                   items:
                       [
-                        'Lecture note',
+                        'Lecture Note',
                         'Announcement',
                         'Resource',
-                        'General note',
+                        'General Note',
                       ].map((category) {
                         return DropdownMenuItem(
                           value: category,
@@ -196,7 +294,7 @@ class _CoursesPageBodyState extends State<CoursesPageBody> {
                       ? const Color(0xAFB54F71)
                       : Colors.white,
                 ),
-                tooltip: 'Important Dates',
+                tooltip: 'Important Date',
               ),
             ],
           ),
@@ -219,11 +317,8 @@ class _CoursesPageBodyState extends State<CoursesPageBody> {
                               padding: const EdgeInsets.only(bottom: 16),
                               child: CourseItem(
                                 course: course,
-                                onDelete: () {
-                                  setState(() {
-                                    courses.remove(course);
-                                  });
-                                },
+                                onDelete: () => widget.onDelete(course),
+                                onOpen: () => widget.onOpen(course),
                               ),
                             );
                           },
@@ -235,7 +330,7 @@ class _CoursesPageBodyState extends State<CoursesPageBody> {
                     itemBuilder: (context, index) {
                       final note = filterNotes[index];
 
-                      final course = courses.firstWhere(
+                      final course = widget.courses.firstWhere(
                         (course) => course.notes.contains(note),
                       );
 
