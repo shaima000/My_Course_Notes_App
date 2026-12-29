@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:notes_app/models/note.dart';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 
 class AddNotePage extends StatefulWidget {
-
   final Note? note;
   const AddNotePage({super.key, this.note});
 
@@ -13,12 +14,12 @@ class AddNotePage extends StatefulWidget {
 }
 
 class _AddNotePageState extends State<AddNotePage> {
-
   final _formKey = GlobalKey<FormState>();
   String _title = '';
   String _body = '';
   String _category = 'Lecture Note';
   DateTime? _event;
+  String? _imgPath;
 
   final List<String> categories = [
     'Lecture Note',
@@ -31,7 +32,7 @@ class _AddNotePageState extends State<AddNotePage> {
   @override
   void initState() {
     super.initState();
-    if(widget.note != null) {
+    if (widget.note != null) {
       _category = widget.note!.category;
       _event = widget.note!.event;
     }
@@ -55,6 +56,19 @@ class _AddNotePageState extends State<AddNotePage> {
     }
   }
 
+  Future<void> _chooseImg() async{
+    final chosen = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 70
+);
+
+    if (chosen != null){
+      setState((){
+        _imgPath = chosen.path;
+      });
+    }
+  }
+
+
+
   void _submit() {
     final form = _formKey.currentState!;
     if (!form.validate()) return;
@@ -67,12 +81,13 @@ class _AddNotePageState extends State<AddNotePage> {
     Navigator.pop(
       context,
       Note(
-        id : widget.note?.id,
+        id: widget.note?.id,
         title: _title,
         body: _body,
         category: _category,
         event: _category == 'Important Date' ? _event : null,
         isBookmarked: widget.note?.isBookmarked ?? false,
+        choosenImgPath: _imgPath
       ),
     );
   }
@@ -80,7 +95,9 @@ class _AddNotePageState extends State<AddNotePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.note == null ? 'New Note' : 'Edit Note')),
+      appBar: AppBar(
+        title: Text(widget.note == null ? 'New Note' : 'Edit Note'),
+      ),
 
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -137,7 +154,6 @@ class _AddNotePageState extends State<AddNotePage> {
                 ),
 
               //SizedBox(height: 12),
-
               Expanded(
                 child: TextFormField(
                   initialValue: widget.note?.body,
@@ -155,15 +171,15 @@ class _AddNotePageState extends State<AddNotePage> {
                 ),
               ),
 
-
-
               const SizedBox(height: 16),
 
               TextButton.icon(
-                onPressed: () {},
-                icon: Icon(Icons.image),
-                label: const Text('Add Image'),
+                onPressed: _chooseImg,
+                icon: const Icon(Icons.image),
+                label: Text( _imgPath == null ?'Add Image' : 'Change Image'),
               ),
+              if (_imgPath != null)
+                Image.file(File(_imgPath!), height: 100,),
 
               const SizedBox(height: 16),
 

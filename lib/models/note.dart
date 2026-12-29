@@ -7,6 +7,8 @@ class Note {
   DateTime date; // when was it edited or created
   DateTime? event; // optional // important dates
   bool isBookmarked;
+  final String? imgPath;
+  final String? choosenImgPath;
 
   Note({
     this.id,
@@ -16,6 +18,8 @@ class Note {
     DateTime? date,
     this.isBookmarked = false,
     this.event,
+    this.choosenImgPath,
+    this.imgPath
   }) : date = date ?? DateTime.now();
 
   factory Note.fromJson(Map<String, dynamic> json) {
@@ -27,6 +31,7 @@ class Note {
       date: DateTime.parse(json['created_at']),
       isBookmarked: json['is_bookmarked'],
       event: json['event'] == null ? null : DateTime.parse(json['event']),
+      imgPath: json['img_path']
     );
   }
 }
