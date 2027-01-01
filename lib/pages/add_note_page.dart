@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:notes_app/models/note.dart';
-import 'dart:io';
 import 'package:image_picker/image_picker.dart';
+import 'dart:typed_data';
 
 class AddNotePage extends StatefulWidget {
   final Note? note;
@@ -19,7 +19,10 @@ class _AddNotePageState extends State<AddNotePage> {
   String _body = '';
   String _category = 'Lecture Note';
   DateTime? _event;
-  String? _imgPath;
+  Uint8List? _imgBytes;
+  String? _imgName;
+   
+
 
   final List<String> categories = [
     'Lecture Note',
@@ -56,13 +59,15 @@ class _AddNotePageState extends State<AddNotePage> {
     }
   }
 
-  Future<void> _chooseImg() async{
-    final chosen = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 70
-);
+  Future<void> _pickImg() async{
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 70
+    );
 
-    if (chosen != null){
+    if (picked != null){
+      final bytes = await picked.readAsBytes();
       setState((){
-        _imgPath = chosen.path;
+        _imgBytes = bytes;
+        _imgName = picked.name;
       });
     }
   }
@@ -87,7 +92,8 @@ class _AddNotePageState extends State<AddNotePage> {
         category: _category,
         event: _category == 'Important Date' ? _event : null,
         isBookmarked: widget.note?.isBookmarked ?? false,
-        choosenImgPath: _imgPath
+        pickedImgBytes: _imgBytes,
+        pickedImgName: _imgName,
       ),
     );
   }
@@ -174,12 +180,12 @@ class _AddNotePageState extends State<AddNotePage> {
               const SizedBox(height: 16),
 
               TextButton.icon(
-                onPressed: _chooseImg,
+                onPressed: _pickImg,
                 icon: const Icon(Icons.image),
-                label: Text( _imgPath == null ?'Add Image' : 'Change Image'),
+                label: Text( _imgBytes == null ?'Add Image' : 'Change Image'),
               ),
-              if (_imgPath != null)
-                Image.file(File(_imgPath!), height: 100,),
+              if (_imgBytes != null)
+                Image.memory(_imgBytes!, height: 100),
 
               const SizedBox(height: 16),
 

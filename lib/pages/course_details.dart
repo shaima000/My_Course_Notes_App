@@ -4,8 +4,6 @@ import 'package:notes_app/models/note.dart';
 import 'package:notes_app/pages/add_note_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'dart:io';
-
 class CourseDetailsPage extends StatefulWidget {
   final Course course;
   const CourseDetailsPage({super.key, required this.course});
@@ -65,16 +63,16 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
     if (!mounted || note == null) return;
 
     try {
-      String? imgPath;
+      String? filePath;
 
-      if (note.choosenImgPath != null) {
+      if (note.pickedImgBytes != null) {
         final uId = _supabase.auth.currentUser!.id;
-        final extension = note.choosenImgPath!.split('.').last;
-        imgPath = '$uId/${DateTime.now().millisecondsSinceEpoch}.$extension';
+        final extension = note.pickedImgName!.split('.').last;
+        filePath = '$uId/${DateTime.now().millisecondsSinceEpoch}.$extension';
 
         await _supabase.storage
             .from('notes images')
-            .upload(imgPath, File(note.choosenImgPath!));
+            .uploadBinary(filePath, note.pickedImgBytes!);
       }
       await _supabase.from('notes').insert({
         'course_id': widget.course.id,
@@ -125,10 +123,6 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
 
   Future<void> _deleteNote(Note note) async {
     try {
-      if (note.imgPath != null) {
-        await _supabase.storage.from('notes images').remove([note.imgPath!]);
-      }
-
       await _supabase.from('notes').delete().eq('id', note.id!);
 
       if (!mounted) return;
