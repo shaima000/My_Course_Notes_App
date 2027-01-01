@@ -64,7 +64,7 @@ class _CoursesPageState extends State<CoursesPage> {
       context,
       MaterialPageRoute(builder: (_) => const AddCoursePage()),
     );
-    if (!mounted || course == null) return;
+    if (!mounted || course == null) return; 
 
     try {
       await _supabase.from('courses').insert({
@@ -175,7 +175,7 @@ class _CoursesPageBodyState extends State<CoursesPageBody> {
       final matchCategory =
           selectedCategory == null || note.category == selectedCategory;
 
-      final matchBookmark = !isBookmarkSelected || note.isBookmarked;
+      final matchBookmark = !isBookmarkSelected || note.isBookmarked; 
 
       final matchImportantDate =
           !importantDates ||

@@ -4,7 +4,6 @@ import 'package:notes_app/models/course.dart';
 class AddCoursePage extends StatefulWidget {
   const AddCoursePage({super.key});
 
-  //final Function(Course) onNewCourseAdded;
 
   @override
   State<AddCoursePage> createState() => _AddCoursePageState();
@@ -21,7 +20,7 @@ class _AddCoursePageState extends State<AddCoursePage> {
     if (!form.validate()) return;
     form.save();
     Navigator.pop(context, Course(title: _title, code: _code));
-  }
+  } 
 
   @override
   Widget build(BuildContext context) {

@@ -20,7 +20,7 @@ class _LoginPageState extends State<LoginPage> {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
-  }
+  } // called when the object is removed from the widget tree permanently.
 
   void _login() async {
     if (!_formKey.currentState!.validate()) return;
@@ -72,7 +72,7 @@ class _LoginPageState extends State<LoginPage> {
                       !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
                           .hasMatch(value.trim())) {
                     return 'Enter a valid email';
-                  }
+                  } // it only validate the demo form not the actual login form. The actual login form is validated by Supabase.
                   return null;
                 },
               ),
